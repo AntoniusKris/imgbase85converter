@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,1005 +6,606 @@
 <title>ImageVault — Base85 Encryptor</title>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #0a0a0f;
-    --surface: #111118;
-    --surface2: #1a1a24;
-    --border: #2a2a3a;
-    --accent: #7c6aff;
-    --accent2: #ff6a9e;
-    --accent3: #6affda;
-    --text: #e8e8f0;
-    --muted: #6b6b80;
-    --danger: #ff4f6a;
-    --success: #4fffb0;
-  }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Syne', sans-serif;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
-  /* Background grid */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image:
-      linear-gradient(var(--border) 1px, transparent 1px),
-      linear-gradient(90deg, var(--border) 1px, transparent 1px);
-    background-size: 40px 40px;
-    opacity: 0.25;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  /* Glowing orbs */
-  body::after {
-    content: '';
-    position: fixed;
-    width: 600px; height: 600px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(124,106,255,0.08) 0%, transparent 70%);
-    top: -200px; right: -200px;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .orb2 {
-    position: fixed;
-    width: 500px; height: 500px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,106,158,0.06) 0%, transparent 70%);
-    bottom: -150px; left: -150px;
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .container {
-    position: relative;
-    z-index: 1;
-    max-width: 860px;
-    margin: 0 auto;
-    padding: 40px 24px 80px;
-  }
-
-  /* Header */
-  header {
-    text-align: center;
-    margin-bottom: 56px;
-  }
-
-  .logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  .logo-icon {
-    width: 44px; height: 44px;
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    border-radius: 10px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 20px;
-  }
-
-  .logo-text {
-    font-size: 28px;
-    font-weight: 800;
-    letter-spacing: -0.5px;
-    background: linear-gradient(90deg, var(--accent), var(--accent2));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  header p {
-    font-family: 'Space Mono', monospace;
-    font-size: 12px;
-    color: var(--muted);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-  }
-
-  /* Tab switcher */
-  .tabs {
-    display: flex;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 5px;
-    margin-bottom: 36px;
-    gap: 4px;
-  }
-
-  .tab {
-    flex: 1;
-    padding: 12px 20px;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    font-family: 'Syne', sans-serif;
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: 0.5px;
-    transition: all 0.2s ease;
-    background: transparent;
-    color: var(--muted);
-  }
-
-  .tab.active {
-    background: linear-gradient(135deg, var(--accent), #9b5fff);
-    color: #fff;
-    box-shadow: 0 4px 20px rgba(124,106,255,0.35);
-  }
-
-  .tab:not(.active):hover {
-    background: var(--surface2);
-    color: var(--text);
-  }
-
-  /* Cards */
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 32px;
-    margin-bottom: 20px;
-  }
-
-  .card-title {
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    color: var(--muted);
-    margin-bottom: 20px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .card-title::before {
-    content: '';
-    display: block;
-    width: 4px;
-    height: 14px;
-    background: var(--accent);
-    border-radius: 2px;
-  }
-
-  /* Drop zone */
-  .dropzone {
-    border: 2px dashed var(--border);
-    border-radius: 14px;
-    padding: 48px 24px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .dropzone::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(124,106,255,0.05), rgba(255,106,158,0.05));
-    opacity: 0;
-    transition: opacity 0.25s ease;
-  }
-
-  .dropzone:hover, .dropzone.dragover {
-    border-color: var(--accent);
-    transform: translateY(-2px);
-  }
-
-  .dropzone:hover::before, .dropzone.dragover::before {
-    opacity: 1;
-  }
-
-  .dropzone.dragover {
-    box-shadow: 0 0 30px rgba(124,106,255,0.2);
-  }
-
-  .drop-icon {
-    font-size: 40px;
-    margin-bottom: 12px;
-    display: block;
-  }
-
-  .drop-title {
-    font-size: 16px;
-    font-weight: 700;
-    margin-bottom: 6px;
-    color: var(--text);
-  }
-
-  .drop-sub {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    color: var(--muted);
-  }
-
-  input[type="file"] { display: none; }
-
-  /* Password field */
-  .field-label {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    color: var(--muted);
-    margin-bottom: 8px;
-    display: block;
-  }
-
-  .input-wrap {
-    position: relative;
-  }
-
-  .field-input {
-    width: 100%;
-    padding: 13px 48px 13px 16px;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    color: var(--text);
-    font-family: 'Space Mono', monospace;
-    font-size: 14px;
-    outline: none;
-    transition: border-color 0.2s ease;
-  }
-
-  .field-input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(124,106,255,0.12);
-  }
-
-  .toggle-pw {
-    position: absolute;
-    right: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: var(--muted);
-    font-size: 16px;
-    padding: 4px;
-    transition: color 0.2s;
-  }
-
-  .toggle-pw:hover { color: var(--text); }
-
-  /* Buttons */
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 13px 28px;
-    border-radius: 10px;
-    border: none;
-    cursor: pointer;
-    font-family: 'Syne', sans-serif;
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: 0.3px;
-    transition: all 0.2s ease;
-  }
-
-  .btn-primary {
-    background: linear-gradient(135deg, var(--accent), #9b5fff);
-    color: #fff;
-    width: 100%;
-    margin-top: 20px;
-    padding: 15px;
-    font-size: 15px;
-  }
-
-  .btn-primary:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(124,106,255,0.4);
-  }
-
-  .btn-primary:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  .btn-secondary {
-    background: var(--surface2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    font-size: 13px;
-    padding: 9px 16px;
-  }
-
-  .btn-secondary:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  .btn-success {
-    background: linear-gradient(135deg, #00c97a, #00e5a0);
-    color: #000;
-    width: 100%;
-    margin-top: 12px;
-    padding: 14px;
-    font-size: 15px;
-  }
-
-  .btn-success:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0,229,160,0.35);
-  }
-
-  /* Preview toggle */
-  .preview-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 20px;
-    margin-bottom: 0;
-  }
-
-  .preview-label {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-  }
-
-  .preview-container {
-    display: none;
-    margin-top: 14px;
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    background: var(--surface2);
-    animation: fadeIn 0.3s ease;
-  }
-
-  .preview-container.show { display: block; }
-
-  .preview-container img {
-    width: 100%;
-    max-height: 280px;
-    object-fit: contain;
-    display: block;
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(-6px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  /* File info */
-  .file-info {
-    display: none;
-    margin-top: 14px;
-    padding: 14px 16px;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    font-family: 'Space Mono', monospace;
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  .file-info.show { display: flex; align-items: center; gap: 10px; }
-
-  .file-info strong { color: var(--text); }
-
-  /* Status / messages */
-  .status-msg {
-    display: none;
-    padding: 12px 16px;
-    border-radius: 10px;
-    font-family: 'Space Mono', monospace;
-    font-size: 12px;
-    margin-top: 14px;
-    animation: fadeIn 0.3s ease;
-  }
-
-  .status-msg.show { display: block; }
-  .status-msg.error { background: rgba(255,79,106,0.12); border: 1px solid rgba(255,79,106,0.3); color: #ff6b85; }
-  .status-msg.success { background: rgba(79,255,176,0.08); border: 1px solid rgba(79,255,176,0.25); color: var(--success); }
-  .status-msg.info { background: rgba(124,106,255,0.08); border: 1px solid rgba(124,106,255,0.25); color: #a89bff; }
-
-  /* Progress bar */
-  .progress-wrap {
-    display: none;
-    margin-top: 14px;
-    height: 4px;
-    background: var(--surface2);
-    border-radius: 4px;
-    overflow: hidden;
-  }
-
-  .progress-wrap.show { display: block; }
-
-  .progress-bar {
-    height: 100%;
-    background: linear-gradient(90deg, var(--accent), var(--accent2));
-    border-radius: 4px;
-    width: 0%;
-    transition: width 0.3s ease;
-  }
-
-  /* Panel sections */
-  .field-group { margin-top: 20px; }
-
-  /* Divider */
-  .divider {
-    height: 1px;
-    background: var(--border);
-    margin: 24px 0;
-  }
-
-  /* Stats row */
-  .stats-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    margin-top: 16px;
-  }
-
-  .stat-box {
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px;
-    text-align: center;
-  }
-
-  .stat-val {
-    font-family: 'Space Mono', monospace;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--accent3);
-    display: block;
-  }
-
-  .stat-key {
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    color: var(--muted);
-    margin-top: 4px;
-    display: block;
-  }
-
-  /* Hidden panel toggling */
-  .panel { display: none; }
-  .panel.active { display: block; }
-
-  /* Lossless badge */
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    background: rgba(106,255,218,0.1);
-    border: 1px solid rgba(106,255,218,0.25);
-    color: var(--accent3);
-    font-family: 'Space Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    padding: 4px 10px;
-    border-radius: 20px;
-    margin-bottom: 20px;
-  }
-
-  .badge::before { content: '◆'; font-size: 7px; }
-
-  footer {
-    text-align: center;
-    margin-top: 60px;
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    color: var(--muted);
-    opacity: 0.5;
-  }
+:root {
+  --bg: #0a0a0f; --surface: #111118; --surface2: #1a1a24; --surface3: #20202e;
+  --border: #2a2a3a; --accent: #7c6aff; --accent2: #ff6a9e; --accent3: #6affda;
+  --text: #e8e8f0; --muted: #6b6b80; --danger: #ff4f6a; --success: #4fffb0; --warn: #ffca6a;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Syne',sans-serif; min-height:100vh; overflow-x:hidden; }
+body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px); background-size:40px 40px; opacity:.2; pointer-events:none; z-index:0; }
+body::after { content:''; position:fixed; width:600px; height:600px; border-radius:50%; background:radial-gradient(circle,rgba(124,106,255,.08) 0%,transparent 70%); top:-200px; right:-200px; pointer-events:none; z-index:0; }
+.orb2 { position:fixed; width:500px; height:500px; border-radius:50%; background:radial-gradient(circle,rgba(255,106,158,.06) 0%,transparent 70%); bottom:-150px; left:-150px; pointer-events:none; z-index:0; }
+.container { position:relative; z-index:1; max-width:900px; margin:0 auto; padding:40px 24px 80px; }
+
+header { text-align:center; margin-bottom:44px; }
+.logo { display:inline-flex; align-items:center; gap:12px; margin-bottom:14px; }
+.logo-icon { width:44px; height:44px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px; }
+.logo-text { font-size:28px; font-weight:800; letter-spacing:-.5px; background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+header p { font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; }
+
+.tabs { display:flex; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:5px; margin-bottom:22px; gap:4px; }
+.tab { flex:1; padding:12px 20px; border:none; border-radius:10px; cursor:pointer; font-family:'Syne',sans-serif; font-weight:700; font-size:14px; transition:all .2s; background:transparent; color:var(--muted); }
+.tab.active { background:linear-gradient(135deg,var(--accent),#9b5fff); color:#fff; box-shadow:0 4px 20px rgba(124,106,255,.35); }
+.tab:not(.active):hover { background:var(--surface2); color:var(--text); }
+
+.sub-tabs { display:flex; gap:8px; margin-bottom:24px; }
+.sub-tab { padding:8px 18px; border-radius:20px; border:1px solid var(--border); cursor:pointer; font-family:'Space Mono',monospace; font-size:11px; letter-spacing:1px; text-transform:uppercase; transition:all .2s; background:transparent; color:var(--muted); }
+.sub-tab.active { border-color:var(--accent); color:var(--accent); background:rgba(124,106,255,.08); }
+.sub-tab:not(.active):hover { color:var(--text); background:var(--surface2); }
+
+.card { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:28px 32px; margin-bottom:18px; }
+.card-title { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:2px; color:var(--muted); margin-bottom:18px; display:flex; align-items:center; gap:8px; }
+.card-title::before { content:''; display:block; width:4px; height:14px; background:var(--accent); border-radius:2px; }
+
+.dropzone { border:2px dashed var(--border); border-radius:14px; padding:44px 24px; text-align:center; cursor:pointer; transition:all .25s; position:relative; overflow:hidden; }
+.dropzone::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(124,106,255,.05),rgba(255,106,158,.05)); opacity:0; transition:opacity .25s; }
+.dropzone:hover,.dropzone.dragover { border-color:var(--accent); transform:translateY(-2px); }
+.dropzone:hover::before,.dropzone.dragover::before { opacity:1; }
+.dropzone.dragover { box-shadow:0 0 30px rgba(124,106,255,.2); }
+.drop-icon { font-size:36px; margin-bottom:10px; display:block; }
+.drop-title { font-size:15px; font-weight:700; margin-bottom:5px; color:var(--text); }
+.drop-sub { font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); }
+input[type="file"] { display:none; }
+
+.field-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin-bottom:8px; display:block; }
+.field-group { margin-top:18px; }
+.input-wrap { position:relative; }
+.field-input { width:100%; padding:13px 48px 13px 16px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-family:'Space Mono',monospace; font-size:14px; outline:none; transition:border-color .2s; }
+.field-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(124,106,255,.12); }
+.toggle-pw { position:absolute; right:14px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:var(--muted); font-size:16px; padding:4px; transition:color .2s; }
+.toggle-pw:hover { color:var(--text); }
+
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:13px 28px; border-radius:10px; border:none; cursor:pointer; font-family:'Syne',sans-serif; font-weight:700; font-size:14px; transition:all .2s; }
+.btn-primary { background:linear-gradient(135deg,var(--accent),#9b5fff); color:#fff; width:100%; margin-top:18px; padding:15px; font-size:15px; }
+.btn-primary:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 8px 24px rgba(124,106,255,.4); }
+.btn-primary:disabled { opacity:.35; cursor:not-allowed; }
+.btn-secondary { background:var(--surface2); color:var(--text); border:1px solid var(--border); font-size:12px; padding:8px 14px; }
+.btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+.btn-success { background:linear-gradient(135deg,#00c97a,#00e5a0); color:#000; font-size:14px; padding:13px 24px; }
+.btn-success:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,229,160,.35); }
+.btn-warn { background:rgba(255,202,106,.12); color:var(--warn); border:1px solid rgba(255,202,106,.3); font-size:12px; padding:8px 14px; }
+.btn-warn:hover { background:rgba(255,202,106,.22); }
+.btn-sm { padding:7px 14px; font-size:12px; margin-top:0; width:auto; }
+
+.status-msg { display:none; padding:12px 16px; border-radius:10px; font-family:'Space Mono',monospace; font-size:12px; margin-top:14px; animation:fadeIn .3s; }
+.status-msg.show { display:block; }
+.status-msg.error { background:rgba(255,79,106,.12); border:1px solid rgba(255,79,106,.3); color:#ff6b85; }
+.status-msg.success { background:rgba(79,255,176,.08); border:1px solid rgba(79,255,176,.25); color:var(--success); }
+.status-msg.info { background:rgba(124,106,255,.08); border:1px solid rgba(124,106,255,.25); color:#a89bff; }
+
+.progress-wrap { display:none; margin-top:14px; height:4px; background:var(--surface2); border-radius:4px; overflow:hidden; }
+.progress-wrap.show { display:block; }
+.progress-bar { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:4px; width:0%; transition:width .3s; }
+
+.preview-bar { display:flex; align-items:center; justify-content:space-between; margin-top:16px; }
+.preview-label { font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1.5px; }
+.preview-container { display:none; margin-top:12px; border-radius:12px; overflow:hidden; border:1px solid var(--border); background:var(--surface2); animation:fadeIn .3s; }
+.preview-container.show { display:block; }
+.preview-container img { width:100%; max-height:260px; object-fit:contain; display:block; }
+
+.file-info { display:none; margin-top:14px; padding:12px 16px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; font-family:'Space Mono',monospace; font-size:12px; color:var(--muted); }
+.file-info.show { display:flex; align-items:center; gap:10px; }
+.file-info strong { color:var(--text); }
+
+.stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:16px; }
+.stat-box { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center; }
+.stat-val { font-family:'Space Mono',monospace; font-size:14px; font-weight:700; color:var(--accent3); display:block; }
+.stat-key { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin-top:4px; display:block; }
+
+.badge { display:inline-flex; align-items:center; gap:5px; background:rgba(106,255,218,.1); border:1px solid rgba(106,255,218,.25); color:var(--accent3); font-family:'Space Mono',monospace; font-size:10px; letter-spacing:1px; text-transform:uppercase; padding:4px 10px; border-radius:20px; margin-bottom:18px; }
+.badge::before { content:'◆'; font-size:7px; }
+
+.panel { display:none; } .panel.active { display:block; }
+.sub-panel { display:none; } .sub-panel.active { display:block; }
+
+/* Bulk list */
+.bulk-list { margin-top:16px; display:flex; flex-direction:column; gap:10px; }
+.bulk-item { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:14px 16px; display:flex; align-items:center; gap:12px; animation:fadeIn .25s; flex-wrap:wrap; transition:border-color .2s; }
+.bulk-item.status-ok { border-color:rgba(79,255,176,.3); }
+.bulk-item.status-fail { border-color:rgba(255,79,106,.35); }
+.bulk-item-thumb { width:44px; height:44px; border-radius:8px; object-fit:cover; background:var(--surface3); flex-shrink:0; }
+.bulk-item-thumb.placeholder { display:flex; align-items:center; justify-content:center; font-size:22px; }
+.bulk-item-info { flex:1; min-width:0; }
+.bulk-item-name { font-weight:700; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bulk-item-meta { font-family:'Space Mono',monospace; font-size:10px; color:var(--muted); margin-top:3px; }
+.bulk-item-status { font-family:'Space Mono',monospace; font-size:11px; display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.bulk-item-status.ok { color:var(--success); }
+.bulk-item-status.fail { color:var(--danger); }
+.bulk-item-status.pending { color:var(--muted); }
+.bulk-item-status.working { color:var(--accent); }
+.btn-remove { background:none; border:none; cursor:pointer; color:var(--muted); font-size:16px; padding:4px 6px; border-radius:6px; transition:all .15s; flex-shrink:0; }
+.btn-remove:hover { color:var(--danger); background:rgba(255,79,106,.1); }
+
+/* Retry & action rows */
+.action-row { width:100%; margin-top:10px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.action-row .field-input { padding:9px 44px 9px 12px; font-size:12px; }
+.action-row .toggle-pw { right:10px; font-size:14px; }
+
+/* Bulk preview */
+.bulk-preview-box { width:100%; margin-top:10px; border-radius:10px; overflow:hidden; border:1px solid var(--border); display:none; }
+.bulk-preview-box.show { display:block; }
+.bulk-preview-box img { width:100%; max-height:200px; object-fit:contain; display:block; }
+
+/* Summary bar */
+.bulk-summary { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:14px 18px; background:var(--surface2); border:1px solid var(--border); border-radius:12px; margin-top:16px; font-family:'Space Mono',monospace; font-size:12px; }
+.bulk-summary .ok-count { color:var(--success); }
+.bulk-summary .fail-count { color:var(--danger); }
+.bulk-summary strong { color:var(--text); }
+
+@keyframes fadeIn { from{opacity:0;transform:translateY(-5px)} to{opacity:1;transform:translateY(0)} }
+footer { text-align:center; margin-top:60px; font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); opacity:.5; }
 </style>
 </head>
 <body>
 <div class="orb2"></div>
-
 <div class="container">
-  <header>
-    <div class="logo">
-      <div class="logo-icon">🔐</div>
-      <span class="logo-text">ImageVault</span>
-    </div>
-    <p>Base85 · Password-Protected · Lossless</p>
-  </header>
 
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('encrypt')">🔒 Encrypt Image</button>
-    <button class="tab" onclick="switchTab('decrypt')">🔓 Decrypt File</button>
+<header>
+  <div class="logo">
+    <div class="logo-icon">🔐</div>
+    <span class="logo-text">ImageVault</span>
+  </div>
+  <p>Base85 · AES-256-GCM · Lossless · 100% Local</p>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('encrypt')">🔒 Encrypt</button>
+  <button class="tab" onclick="switchTab('decrypt')">🔓 Decrypt</button>
+</div>
+
+<!-- ══════════ ENCRYPT ══════════ -->
+<div id="panel-encrypt" class="panel active">
+  <div class="sub-tabs">
+    <button class="sub-tab active" onclick="switchSub('enc','single')">Single Image</button>
+    <button class="sub-tab" onclick="switchSub('enc','bulk')">Bulk Images</button>
   </div>
 
-  <!-- ENCRYPT PANEL -->
-  <div id="panel-encrypt" class="panel active">
+  <!-- Single encrypt -->
+  <div id="enc-single" class="sub-panel active">
     <div class="badge">Lossless — original quality preserved</div>
-
     <div class="card">
       <div class="card-title">Upload Image</div>
-
-      <div class="dropzone" id="enc-dropzone" onclick="document.getElementById('enc-file').click()">
+      <div class="dropzone" id="enc-dz" onclick="document.getElementById('enc-f').click()">
         <span class="drop-icon">🖼️</span>
         <div class="drop-title">Drop your image here</div>
-        <div class="drop-sub">or click to browse — PNG, JPG, GIF, WEBP, BMP, any format</div>
+        <div class="drop-sub">or click to browse — PNG, JPG, WEBP, GIF, BMP…</div>
       </div>
-      <input type="file" id="enc-file" accept="image/*">
-
-      <div class="file-info" id="enc-file-info">
-        <span>📄</span>
-        <span><strong id="enc-fname">—</strong> &nbsp;·&nbsp; <span id="enc-fsize">—</span></span>
-      </div>
-
-      <div class="preview-bar" id="enc-preview-bar" style="display:none;">
+      <input type="file" id="enc-f" accept="image/*">
+      <div class="file-info" id="enc-fi"><span>📄</span><span><strong id="enc-fname">—</strong> &nbsp;·&nbsp; <span id="enc-fsize">—</span></span></div>
+      <div class="preview-bar" id="enc-pb" style="display:none;">
         <span class="preview-label">Image Preview</span>
-        <button class="btn btn-secondary" onclick="togglePreview('enc')">👁 Show Preview</button>
+        <button class="btn btn-secondary" onclick="togglePrev('enc')">👁 Show Preview</button>
       </div>
-      <div class="preview-container" id="enc-preview-container">
-        <img id="enc-preview-img" src="" alt="Preview">
-      </div>
+      <div class="preview-container" id="enc-pc"><img id="enc-pi" src="" alt="Preview"></div>
     </div>
-
     <div class="card">
       <div class="card-title">Set Password</div>
       <div class="field-group">
         <label class="field-label">Password</label>
-        <div class="input-wrap">
-          <input type="password" class="field-input" id="enc-password" placeholder="Enter a strong password…">
-          <button class="toggle-pw" onclick="togglePw('enc-password', this)">👁</button>
-        </div>
+        <div class="input-wrap"><input type="password" class="field-input" id="enc-pw" placeholder="Enter a strong password…"><button class="toggle-pw" onclick="togglePw('enc-pw',this)">👁</button></div>
       </div>
       <div class="field-group">
         <label class="field-label">Confirm Password</label>
-        <div class="input-wrap">
-          <input type="password" class="field-input" id="enc-password2" placeholder="Repeat password…">
-          <button class="toggle-pw" onclick="togglePw('enc-password2', this)">👁</button>
-        </div>
+        <div class="input-wrap"><input type="password" class="field-input" id="enc-pw2" placeholder="Repeat password…"><button class="toggle-pw" onclick="togglePw('enc-pw2',this)">👁</button></div>
       </div>
     </div>
-
-    <button class="btn btn-primary" id="enc-btn" onclick="encryptImage()" disabled>
-      🔒 Encrypt &amp; Download
-    </button>
-
-    <div class="progress-wrap" id="enc-progress"><div class="progress-bar" id="enc-bar"></div></div>
-    <div class="status-msg" id="enc-status"></div>
-
+    <button class="btn btn-primary" id="enc-btn" onclick="encSingle()" disabled>🔒 Encrypt &amp; Download</button>
+    <div class="progress-wrap" id="enc-prog"><div class="progress-bar" id="enc-bar"></div></div>
+    <div class="status-msg" id="enc-st"></div>
     <div class="stats-row" id="enc-stats" style="display:none;">
-      <div class="stat-box"><span class="stat-val" id="stat-orig">—</span><span class="stat-key">Original</span></div>
-      <div class="stat-box"><span class="stat-val" id="stat-enc">—</span><span class="stat-key">Encrypted</span></div>
-      <div class="stat-box"><span class="stat-val" id="stat-type">—</span><span class="stat-key">Format</span></div>
+      <div class="stat-box"><span class="stat-val" id="s-orig">—</span><span class="stat-key">Original</span></div>
+      <div class="stat-box"><span class="stat-val" id="s-enc">—</span><span class="stat-key">Encrypted</span></div>
+      <div class="stat-box"><span class="stat-val" id="s-fmt">—</span><span class="stat-key">Format</span></div>
     </div>
   </div>
 
-  <!-- DECRYPT PANEL -->
-  <div id="panel-decrypt" class="panel">
-    <div class="badge">Original file restored — bit-for-bit identical</div>
-
+  <!-- Bulk encrypt -->
+  <div id="enc-bulk" class="sub-panel">
+    <div class="badge">All files encrypted with the same password</div>
     <div class="card">
-      <div class="card-title">Upload Encrypted File</div>
-
-      <div class="dropzone" id="dec-dropzone" onclick="document.getElementById('dec-file').click()">
-        <span class="drop-icon">🔐</span>
-        <div class="drop-title">Drop your .vault file here</div>
-        <div class="drop-sub">or click to browse — accepts .vault encrypted files</div>
+      <div class="card-title">Upload Images</div>
+      <div class="dropzone" id="enc-bdz" onclick="document.getElementById('enc-bf').click()">
+        <span class="drop-icon">🗂️</span>
+        <div class="drop-title">Drop multiple images here</div>
+        <div class="drop-sub">or click to browse — select as many as you want</div>
       </div>
-      <input type="file" id="dec-file" accept=".vault">
-
-      <div class="file-info" id="dec-file-info">
-        <span>🔐</span>
-        <span><strong id="dec-fname">—</strong> &nbsp;·&nbsp; <span id="dec-fsize">—</span></span>
+      <input type="file" id="enc-bf" accept="image/*" multiple>
+      <div class="bulk-list" id="enc-blist"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Set Password (applies to all)</div>
+      <div class="field-group">
+        <label class="field-label">Password</label>
+        <div class="input-wrap"><input type="password" class="field-input" id="enc-bpw" placeholder="Enter a strong password…"><button class="toggle-pw" onclick="togglePw('enc-bpw',this)">👁</button></div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Confirm Password</label>
+        <div class="input-wrap"><input type="password" class="field-input" id="enc-bpw2" placeholder="Repeat password…"><button class="toggle-pw" onclick="togglePw('enc-bpw2',this)">👁</button></div>
       </div>
     </div>
+    <button class="btn btn-primary" id="enc-bbtn" onclick="encBulk()" disabled>🔒 Encrypt All &amp; Download</button>
+    <div class="progress-wrap" id="enc-bprog"><div class="progress-bar" id="enc-bbar"></div></div>
+    <div class="status-msg" id="enc-bst"></div>
+  </div>
+</div>
 
+<!-- ══════════ DECRYPT ══════════ -->
+<div id="panel-decrypt" class="panel">
+  <div class="sub-tabs">
+    <button class="sub-tab active" onclick="switchSub('dec','single')">Single File</button>
+    <button class="sub-tab" onclick="switchSub('dec','bulk')">Bulk Files</button>
+  </div>
+
+  <!-- Single decrypt -->
+  <div id="dec-single" class="sub-panel active">
+    <div class="badge">Original file restored — bit-for-bit identical</div>
+    <div class="card">
+      <div class="card-title">Upload Encrypted File</div>
+      <div class="dropzone" id="dec-dz" onclick="document.getElementById('dec-f').click()">
+        <span class="drop-icon">🔐</span>
+        <div class="drop-title">Drop your .vault file here</div>
+        <div class="drop-sub">or click to browse — accepts .vault files</div>
+      </div>
+      <input type="file" id="dec-f" accept=".vault">
+      <div class="file-info" id="dec-fi"><span>🔐</span><span><strong id="dec-fname">—</strong> &nbsp;·&nbsp; <span id="dec-fsize">—</span></span></div>
+    </div>
     <div class="card">
       <div class="card-title">Enter Password</div>
       <div class="field-group">
         <label class="field-label">Password</label>
-        <div class="input-wrap">
-          <input type="password" class="field-input" id="dec-password" placeholder="Enter the password used to encrypt…">
-          <button class="toggle-pw" onclick="togglePw('dec-password', this)">👁</button>
-        </div>
+        <div class="input-wrap"><input type="password" class="field-input" id="dec-pw" placeholder="Enter the password used to encrypt…"><button class="toggle-pw" onclick="togglePw('dec-pw',this)">👁</button></div>
       </div>
     </div>
-
-    <button class="btn btn-primary" id="dec-btn" onclick="decryptImage()" disabled>
-      🔓 Decrypt &amp; Restore Image
-    </button>
-
-    <div class="progress-wrap" id="dec-progress"><div class="progress-bar" id="dec-bar"></div></div>
-    <div class="status-msg" id="dec-status"></div>
-
-    <!-- Preview after decrypt -->
-    <div id="dec-preview-wrap" style="display:none; margin-top:20px;">
+    <button class="btn btn-primary" id="dec-btn" onclick="decSingle()" disabled>🔓 Decrypt &amp; Restore Image</button>
+    <div class="progress-wrap" id="dec-prog"><div class="progress-bar" id="dec-bar"></div></div>
+    <div class="status-msg" id="dec-st"></div>
+    <div id="dec-result" style="display:none; margin-top:18px;">
       <div class="card">
         <div class="preview-bar" style="margin-top:0;">
           <span class="preview-label">Decrypted Preview</span>
-          <button class="btn btn-secondary" onclick="togglePreview('dec')">👁 Show Preview</button>
+          <button class="btn btn-secondary" onclick="togglePrev('dec')">👁 Show Preview</button>
         </div>
-        <div class="preview-container" id="dec-preview-container" style="margin-top:14px;">
-          <img id="dec-preview-img" src="" alt="Decrypted Image">
-        </div>
+        <div class="preview-container" id="dec-pc" style="margin-top:12px;"><img id="dec-pi" src="" alt="Decrypted"></div>
       </div>
-      <button class="btn btn-success" id="dec-download-btn" onclick="downloadDecrypted()">
-        ⬇ Download Original Image
-      </button>
+      <button class="btn btn-success" style="width:100%;margin-top:12px;" onclick="dlSingle()">⬇ Download Original Image</button>
     </div>
   </div>
 
-  <footer>ImageVault · All processing is local · No data is sent anywhere</footer>
+  <!-- Bulk decrypt -->
+  <div id="dec-bulk" class="sub-panel">
+    <div class="badge">Try one password · fix failures individually</div>
+    <div class="card">
+      <div class="card-title">Upload Vault Files</div>
+      <div class="dropzone" id="dec-bdz" onclick="document.getElementById('dec-bf').click()">
+        <span class="drop-icon">🗄️</span>
+        <div class="drop-title">Drop multiple .vault files here</div>
+        <div class="drop-sub">or click to browse — select as many as you want</div>
+      </div>
+      <input type="file" id="dec-bf" accept=".vault" multiple>
+      <div class="bulk-list" id="dec-blist"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Try Password (for all files)</div>
+      <div class="field-group">
+        <label class="field-label">Password</label>
+        <div class="input-wrap"><input type="password" class="field-input" id="dec-bpw" placeholder="Enter password to try on all files…"><button class="toggle-pw" onclick="togglePw('dec-bpw',this)">👁</button></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="dec-bbtn" onclick="decBulk()" disabled>🔓 Decrypt All</button>
+    <div class="progress-wrap" id="dec-bprog"><div class="progress-bar" id="dec-bbar"></div></div>
+    <div class="status-msg" id="dec-bst"></div>
+    <div id="dec-bsummary"></div>
+  </div>
+</div>
+
+<footer>ImageVault · All processing is 100% local · No data leaves your device</footer>
 </div>
 
 <script>
-// ─── Globals ───────────────────────────────────────────────
-let encFile = null;
-let decFile = null;
-let decryptedBlob = null;
-let decryptedFilename = '';
-let encPreviewVisible = false;
-let decPreviewVisible = false;
+// ── State ─────────────────────────────────────────────────
+let encFile=null, decFile=null, decBlob=null, decName='';
+let encPrevVis=false, decPrevVis=false;
+let encBulk=[], decBulkList=[];
 
-// ─── Tab switching ─────────────────────────────────────────
-function switchTab(tab) {
-  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (i===0) === (tab==='encrypt')));
-  document.getElementById('panel-encrypt').classList.toggle('active', tab === 'encrypt');
-  document.getElementById('panel-decrypt').classList.toggle('active', tab === 'decrypt');
+// ── Tabs ──────────────────────────────────────────────────
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',(i===0)===(t==='encrypt')));
+  document.getElementById('panel-encrypt').classList.toggle('active',t==='encrypt');
+  document.getElementById('panel-decrypt').classList.toggle('active',t==='decrypt');
+}
+function switchSub(mode,sub){
+  const p=mode==='enc'?'panel-encrypt':'panel-decrypt';
+  document.querySelectorAll(`#${p} .sub-tab`).forEach((el,i)=>el.classList.toggle('active',(i===0)===(sub==='single')));
+  document.getElementById(`${mode}-single`).classList.toggle('active',sub==='single');
+  document.getElementById(`${mode}-bulk`).classList.toggle('active',sub==='bulk');
 }
 
-// ─── Utility ───────────────────────────────────────────────
-function fmtSize(bytes) {
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
-  return (bytes/1048576).toFixed(2) + ' MB';
+// ── Utilities ─────────────────────────────────────────────
+const fmt=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(2)+' MB';
+function setSt(id,msg,t){const e=document.getElementById(id);e.textContent=msg;e.className=`status-msg show ${t}`;}
+function clrSt(id){document.getElementById(id).className='status-msg';}
+function setProg(bar,wrap,pct){const s=pct>=0&&pct<100;document.getElementById(wrap).classList.toggle('show',s);if(pct>=0)document.getElementById(bar).style.width=pct+'%';}
+function togglePw(id,btn){const i=document.getElementById(id);const s=i.type==='password';i.type=s?'text':'password';btn.textContent=s?'🙈':'👁';}
+function togglePrev(side){
+  if(side==='enc'){encPrevVis=!encPrevVis;document.getElementById('enc-pc').classList.toggle('show',encPrevVis);document.querySelector('#enc-pb button').textContent=encPrevVis?'🙈 Hide Preview':'👁 Show Preview';}
+  else{decPrevVis=!decPrevVis;document.getElementById('dec-pc').classList.toggle('show',decPrevVis);document.querySelector('#dec-result button.btn-secondary').textContent=decPrevVis?'🙈 Hide Preview':'👁 Show Preview';}
+}
+function dl(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+
+// ── Base85 ────────────────────────────────────────────────
+const B85='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~';
+function b85enc(u8){
+  let out='';const pad=(4-(u8.length%4))%4;
+  const p=new Uint8Array(u8.length+pad);p.set(u8);
+  for(let i=0;i<p.length;i+=4){let v=((p[i]<<24)|(p[i+1]<<16)|(p[i+2]<<8)|p[i+3])>>>0;let c='';for(let j=0;j<5;j++){c=B85[v%85]+c;v=Math.floor(v/85);}out+=c;}
+  return pad>0?out.slice(0,-pad):out;
+}
+function b85dec(s){
+  const pad=(5-(s.length%5))%5;const ps=s+B85[84].repeat(pad);const bytes=[];
+  for(let i=0;i<ps.length;i+=5){let v=0;for(let j=0;j<5;j++){const x=B85.indexOf(ps[i+j]);if(x===-1)throw new Error('Bad base85');v=v*85+x;}v=v>>>0;bytes.push((v>>>24)&255,(v>>>16)&255,(v>>>8)&255,v&255);}
+  return new Uint8Array(bytes.slice(0,bytes.length-pad));
 }
 
-function setStatus(id, msg, type) {
-  const el = document.getElementById(id);
-  el.textContent = msg;
-  el.className = `status-msg show ${type}`;
+// ── Crypto ────────────────────────────────────────────────
+async function deriveKey(pw,salt){
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encryptToVault(file,pw){
+  const fb=new Uint8Array(await file.arrayBuffer());
+  const salt=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await deriveKey(pw,salt);
+  const enc=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,fb));
+  const c=new Uint8Array(44+enc.length);c.set(salt);c.set(iv,32);c.set(enc,44);
+  const hdr=JSON.stringify({v:1,alg:'AES-256-GCM',kdf:'PBKDF2-SHA256-310000',enc:'Base85',filename:file.name,mime:file.type,size:fb.length,ts:Date.now()});
+  return{content:hdr+'\n'+b85enc(c),origSize:fb.length};
+}
+async function decryptVault(file,pw){
+  const txt=await file.text();const nl=txt.indexOf('\n');if(nl===-1)throw new Error('Invalid vault format');
+  let hdr;try{hdr=JSON.parse(txt.slice(0,nl));}catch{throw new Error('Corrupted header');}
+  if(hdr.v!==1)throw new Error('Unsupported version');
+  const c=b85dec(txt.slice(nl+1).trim());if(c.length<44)throw new Error('Data too short');
+  const key=await deriveKey(pw,c.slice(0,32));
+  let dec;try{dec=await crypto.subtle.decrypt({name:'AES-GCM',iv:c.slice(32,44)},key,c.slice(44));}catch{throw new Error('Wrong password');}
+  return{bytes:new Uint8Array(dec),filename:hdr.filename||'image.png',mime:hdr.mime||'image/png'};
 }
 
-function clearStatus(id) {
-  const el = document.getElementById(id);
-  el.className = 'status-msg';
+// ── Drop setup ────────────────────────────────────────────
+function setupDrop(zoneId,inputId,cb){
+  const z=document.getElementById(zoneId);
+  z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('dragover');});
+  z.addEventListener('dragleave',()=>z.classList.remove('dragover'));
+  z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('dragover');if(e.dataTransfer.files.length)cb(Array.from(e.dataTransfer.files));});
+  document.getElementById(inputId).addEventListener('change',e=>{if(e.target.files.length)cb(Array.from(e.target.files));});
 }
 
-function setProgress(barId, wrapId, pct) {
-  document.getElementById(wrapId).classList.toggle('show', pct >= 0 && pct < 100);
-  if (pct >= 0) document.getElementById(barId).style.width = pct + '%';
-}
-
-// ─── Password toggle ───────────────────────────────────────
-function togglePw(inputId, btn) {
-  const inp = document.getElementById(inputId);
-  const show = inp.type === 'password';
-  inp.type = show ? 'text' : 'password';
-  btn.textContent = show ? '🙈' : '👁';
-}
-
-// ─── Preview toggle ────────────────────────────────────────
-function togglePreview(side) {
-  if (side === 'enc') {
-    encPreviewVisible = !encPreviewVisible;
-    document.getElementById('enc-preview-container').classList.toggle('show', encPreviewVisible);
-    document.querySelector('#enc-preview-bar button').textContent = encPreviewVisible ? '🙈 Hide Preview' : '👁 Show Preview';
-  } else {
-    decPreviewVisible = !decPreviewVisible;
-    document.getElementById('dec-preview-container').classList.toggle('show', decPreviewVisible);
-    document.querySelector('#dec-preview-wrap button.btn-secondary').textContent = decPreviewVisible ? '🙈 Hide Preview' : '👁 Show Preview';
-  }
-}
-
-// ─── Drag & Drop setup ─────────────────────────────────────
-function setupDrop(zoneId, inputId, onFile) {
-  const zone = document.getElementById(zoneId);
-  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
-  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
-  zone.addEventListener('drop', e => {
-    e.preventDefault();
-    zone.classList.remove('dragover');
-    const f = e.dataTransfer.files[0];
-    if (f) onFile(f);
-  });
-  document.getElementById(inputId).addEventListener('change', e => {
-    if (e.target.files[0]) onFile(e.target.files[0]);
-  });
-}
-
-setupDrop('enc-dropzone', 'enc-file', file => {
-  if (!file.type.startsWith('image/')) { setStatus('enc-status','⚠ Please upload an image file.','error'); return; }
-  encFile = file;
-  document.getElementById('enc-fname').textContent = file.name;
-  document.getElementById('enc-fsize').textContent = fmtSize(file.size);
-  document.getElementById('enc-file-info').classList.add('show');
-  document.getElementById('enc-preview-bar').style.display = 'flex';
-  // load preview (default hidden)
-  encPreviewVisible = false;
-  document.getElementById('enc-preview-container').classList.remove('show');
-  document.querySelector('#enc-preview-bar button').textContent = '👁 Show Preview';
-  const reader = new FileReader();
-  reader.onload = e => document.getElementById('enc-preview-img').src = e.target.result;
-  reader.readAsDataURL(file);
-  checkEncReady();
-  clearStatus('enc-status');
+// ══════════ SINGLE ENCRYPT ═══════════
+setupDrop('enc-dz','enc-f',files=>{
+  const f=files[0];if(!f.type.startsWith('image/')){setSt('enc-st','⚠ Not an image file.','error');return;}
+  encFile=f;document.getElementById('enc-fname').textContent=f.name;document.getElementById('enc-fsize').textContent=fmt(f.size);
+  document.getElementById('enc-fi').classList.add('show');document.getElementById('enc-pb').style.display='flex';
+  encPrevVis=false;document.getElementById('enc-pc').classList.remove('show');document.querySelector('#enc-pb button').textContent='👁 Show Preview';
+  const r=new FileReader();r.onload=e=>document.getElementById('enc-pi').src=e.target.result;r.readAsDataURL(f);
+  checkEnc();clrSt('enc-st');
 });
+document.getElementById('enc-pw').addEventListener('input',checkEnc);
+document.getElementById('enc-pw2').addEventListener('input',checkEnc);
+function checkEnc(){document.getElementById('enc-btn').disabled=!(encFile&&document.getElementById('enc-pw').value&&document.getElementById('enc-pw2').value);}
 
-setupDrop('dec-dropzone', 'dec-file', file => {
-  if (!file.name.endsWith('.vault')) { setStatus('dec-status','⚠ Please upload a valid .vault file.','error'); return; }
-  decFile = file;
-  document.getElementById('dec-fname').textContent = file.name;
-  document.getElementById('dec-fsize').textContent = fmtSize(file.size);
-  document.getElementById('dec-file-info').classList.add('show');
-  document.getElementById('dec-preview-wrap').style.display = 'none';
-  decryptedBlob = null;
-  checkDecReady();
-  clearStatus('dec-status');
+async function encSingle(){
+  const pw=document.getElementById('enc-pw').value,pw2=document.getElementById('enc-pw2').value;
+  if(pw!==pw2){setSt('enc-st','⚠ Passwords do not match.','error');return;}
+  const btn=document.getElementById('enc-btn');btn.disabled=true;
+  setSt('enc-st','⏳ Encrypting…','info');setProg('enc-bar','enc-prog',20);
+  try{
+    const{content,origSize}=await encryptToVault(encFile,pw);
+    setProg('enc-bar','enc-prog',90);
+    const blob=new Blob([content],{type:'text/plain'});
+    dl(blob,encFile.name.replace(/\.[^.]+$/,'')+'.vault');
+    setProg('enc-bar','enc-prog',100);setTimeout(()=>setProg('enc-bar','enc-prog',-1),800);
+    setSt('enc-st','✅ Encrypted & downloaded!','success');
+    document.getElementById('s-orig').textContent=fmt(origSize);
+    document.getElementById('s-enc').textContent=fmt(blob.size);
+    document.getElementById('s-fmt').textContent=encFile.type.split('/')[1]?.toUpperCase()||'IMG';
+    document.getElementById('enc-stats').style.display='grid';
+  }catch(e){setSt('enc-st','❌ '+e.message,'error');setProg('enc-bar','enc-prog',-1);}
+  btn.disabled=false;
+}
+
+// ══════════ BULK ENCRYPT ═══════════
+setupDrop('enc-bdz','enc-bf',files=>{
+  const imgs=files.filter(f=>f.type.startsWith('image/'));
+  if(!imgs.length){setSt('enc-bst','⚠ No image files found.','error');return;}
+  imgs.forEach(f=>{
+    if(!encBulk.find(x=>x.file.name===f.name&&x.file.size===f.size)){
+      const e={file:f,thumb:null,id:''+Date.now()+Math.random()};encBulk.push(e);
+      const r=new FileReader();r.onload=ev=>{e.thumb=ev.target.result;renderEncBulk();};r.readAsDataURL(f);
+    }
+  });
+  renderEncBulk();checkEncBulk();clrSt('enc-bst');
 });
+document.getElementById('enc-bpw').addEventListener('input',checkEncBulk);
+document.getElementById('enc-bpw2').addEventListener('input',checkEncBulk);
+function checkEncBulk(){document.getElementById('enc-bbtn').disabled=!(encBulk.length&&document.getElementById('enc-bpw').value&&document.getElementById('enc-bpw2').value);}
 
-// Real-time enable/disable
-document.getElementById('enc-password').addEventListener('input', checkEncReady);
-document.getElementById('enc-password2').addEventListener('input', checkEncReady);
-document.getElementById('dec-password').addEventListener('input', checkDecReady);
-
-function checkEncReady() {
-  const ok = encFile && document.getElementById('enc-password').value.length >= 1 && document.getElementById('enc-password2').value.length >= 1;
-  document.getElementById('enc-btn').disabled = !ok;
+function renderEncBulk(){
+  const list=document.getElementById('enc-blist');list.innerHTML='';
+  encBulk.forEach(e=>{
+    const d=document.createElement('div');d.className='bulk-item';d.id='ebi-'+e.id;
+    d.innerHTML=`${e.thumb?`<img class="bulk-item-thumb" src="${e.thumb}">`:`<div class="bulk-item-thumb placeholder">🖼️</div>`}
+    <div class="bulk-item-info"><div class="bulk-item-name">${e.file.name}</div><div class="bulk-item-meta">${fmt(e.file.size)} · ${e.file.type.split('/')[1]?.toUpperCase()||'IMG'}</div></div>
+    <div class="bulk-item-status pending" id="ebst-${e.id}">⏸ Queued</div>
+    <button class="btn-remove" onclick="rmEncBulk('${e.id}')">✕</button>`;
+    list.appendChild(d);
+  });
 }
-function checkDecReady() {
-  const ok = decFile && document.getElementById('dec-password').value.length >= 1;
-  document.getElementById('dec-btn').disabled = !ok;
-}
+function rmEncBulk(id){encBulk=encBulk.filter(e=>e.id!==id);renderEncBulk();checkEncBulk();}
 
-// ─── Base85 encoding/decoding ─────────────────────────────
-// RFC 1924 / Ascii85 variant using printable ASCII 33–117
-const B85_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~';
-
-function b85encode(uint8arr) {
-  let out = '';
-  const len = uint8arr.length;
-  const pad = (4 - (len % 4)) % 4;
-  // Pad input
-  const padded = new Uint8Array(len + pad);
-  padded.set(uint8arr);
-  for (let i = 0; i < padded.length; i += 4) {
-    let val = ((padded[i] << 24) | (padded[i+1] << 16) | (padded[i+2] << 8) | padded[i+3]) >>> 0;
-    let chunk = '';
-    for (let j = 0; j < 5; j++) {
-      chunk = B85_CHARS[val % 85] + chunk;
-      val = Math.floor(val / 85);
-    }
-    out += chunk;
+async function encBulkFn(){
+  const pw=document.getElementById('enc-bpw').value,pw2=document.getElementById('enc-bpw2').value;
+  if(pw!==pw2){setSt('enc-bst','⚠ Passwords do not match.','error');return;}
+  const btn=document.getElementById('enc-bbtn');btn.disabled=true;
+  let done=0,fail=0;
+  setSt('enc-bst',`⏳ Encrypting 0/${encBulk.length}…`,'info');
+  for(const e of encBulk){
+    const st=document.getElementById('ebst-'+e.id),item=document.getElementById('ebi-'+e.id);
+    st.className='bulk-item-status working';st.textContent='⚙ Working…';
+    setProg('enc-bbar','enc-bprog',Math.round(((done+fail)/encBulk.length)*100));
+    try{
+      const{content}=await encryptToVault(e.file,pw);
+      dl(new Blob([content],{type:'text/plain'}),e.file.name.replace(/\.[^.]+$/,'')+'.vault');
+      st.className='bulk-item-status ok';st.textContent='✅ Done';item.classList.add('status-ok');done++;
+    }catch(err){st.className='bulk-item-status fail';st.textContent='❌ Failed';item.classList.add('status-fail');fail++;}
+    setSt('enc-bst',`⏳ Encrypting ${done+fail}/${encBulk.length}…`,'info');
+    await new Promise(r=>setTimeout(r,60));
   }
-  // Remove padding characters from the end
-  if (pad > 0) out = out.slice(0, -pad);
-  return out;
+  setProg('enc-bbar','enc-bprog',100);setTimeout(()=>setProg('enc-bbar','enc-bprog',-1),800);
+  setSt('enc-bst',fail===0?`✅ All ${done} files encrypted!`:`⚠ ${done} ok · ${fail} failed.`,fail===0?'success':done>0?'info':'error');
+  btn.disabled=false;
 }
+// Override the onclick set in HTML to point to the right function name
+document.getElementById('enc-bbtn').onclick=encBulkFn;
 
-function b85decode(str) {
-  const pad = (5 - (str.length % 5)) % 5;
-  const padded = str + B85_CHARS[84].repeat(pad);
-  const bytes = [];
-  for (let i = 0; i < padded.length; i += 5) {
-    let val = 0;
-    for (let j = 0; j < 5; j++) {
-      const idx = B85_CHARS.indexOf(padded[i+j]);
-      if (idx === -1) throw new Error('Invalid base85 character');
-      val = val * 85 + idx;
-    }
-    val = val >>> 0;
-    bytes.push((val >>> 24) & 0xff, (val >>> 16) & 0xff, (val >>> 8) & 0xff, val & 0xff);
-  }
-  // Remove padding bytes
-  const result = bytes.slice(0, bytes.length - pad);
-  return new Uint8Array(result);
+// ══════════ SINGLE DECRYPT ═══════════
+setupDrop('dec-dz','dec-f',files=>{
+  const f=files[0];if(!f.name.endsWith('.vault')){setSt('dec-st','⚠ Please upload a .vault file.','error');return;}
+  decFile=f;document.getElementById('dec-fname').textContent=f.name;document.getElementById('dec-fsize').textContent=fmt(f.size);
+  document.getElementById('dec-fi').classList.add('show');document.getElementById('dec-result').style.display='none';
+  decBlob=null;checkDec();clrSt('dec-st');
+});
+document.getElementById('dec-pw').addEventListener('input',checkDec);
+function checkDec(){document.getElementById('dec-btn').disabled=!(decFile&&document.getElementById('dec-pw').value);}
+
+async function decSingle(){
+  const pw=document.getElementById('dec-pw').value;if(!pw||!decFile)return;
+  const btn=document.getElementById('dec-btn');btn.disabled=true;
+  setSt('dec-st','⏳ Decrypting…','info');setProg('dec-bar','dec-prog',20);
+  try{
+    const{bytes,filename,mime}=await decryptVault(decFile,pw);
+    setProg('dec-bar','dec-prog',90);
+    decBlob=new Blob([bytes],{type:mime});decName=filename;
+    decPrevVis=false;document.getElementById('dec-pc').classList.remove('show');
+    document.querySelector('#dec-result button.btn-secondary').textContent='👁 Show Preview';
+    document.getElementById('dec-pi').src=URL.createObjectURL(decBlob);
+    document.getElementById('dec-result').style.display='block';
+    setProg('dec-bar','dec-prog',100);setTimeout(()=>setProg('dec-bar','dec-prog',-1),800);
+    setSt('dec-st',`✅ Decrypted → ${filename} (${fmt(bytes.length)})`,'success');
+  }catch(e){setSt('dec-st','❌ '+e.message,'error');setProg('dec-bar','dec-prog',-1);}
+  btn.disabled=false;checkDec();
 }
+function dlSingle(){if(decBlob)dl(decBlob,decName);}
 
-// ─── Key derivation (PBKDF2) ──────────────────────────────
-async function deriveKey(password, salt) {
-  const enc = new TextEncoder();
-  const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' },
-    keyMaterial,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt']
-  );
-}
+// ══════════ BULK DECRYPT ═══════════
+setupDrop('dec-bdz','dec-bf',files=>{
+  const vaults=files.filter(f=>f.name.endsWith('.vault'));
+  if(!vaults.length){setSt('dec-bst','⚠ No .vault files found.','error');return;}
+  vaults.forEach(f=>{
+    if(!decBulkList.find(x=>x.file.name===f.name&&x.file.size===f.size))
+      decBulkList.push({file:f,result:null,id:''+Date.now()+Math.random()});
+  });
+  renderDecBulk();checkDecBulk();clrSt('dec-bst');
+  document.getElementById('dec-bsummary').innerHTML='';
+});
+document.getElementById('dec-bpw').addEventListener('input',checkDecBulk);
+function checkDecBulk(){document.getElementById('dec-bbtn').disabled=!(decBulkList.length&&document.getElementById('dec-bpw').value);}
 
-// ─── Encrypt ──────────────────────────────────────────────
-async function encryptImage() {
-  const pw = document.getElementById('enc-password').value;
-  const pw2 = document.getElementById('enc-password2').value;
+function renderDecBulk(){
+  const list=document.getElementById('dec-blist');list.innerHTML='';
+  decBulkList.forEach(e=>{
+    const failed=e.result==='fail';
+    const success=e.result&&e.result!=='fail';
+    const d=document.createElement('div');
+    d.className='bulk-item'+(success?' status-ok':failed?' status-fail':'');
+    d.id='dbi-'+e.id;
+    let stHtml=`<div class="bulk-item-status pending" id="dbst-${e.id}">⏸ Queued</div>`;
+    if(failed)stHtml=`<div class="bulk-item-status fail" id="dbst-${e.id}">❌ Wrong password</div>`;
+    else if(success)stHtml=`<div class="bulk-item-status ok" id="dbst-${e.id}">✅ Decrypted</div>`;
+    d.innerHTML=`<div class="bulk-item-thumb placeholder">🔐</div>
+    <div class="bulk-item-info"><div class="bulk-item-name">${e.file.name}</div><div class="bulk-item-meta">${fmt(e.file.size)}</div></div>
+    ${stHtml}
+    <button class="btn-remove" onclick="rmDecBulk('${e.id}')">✕</button>`;
 
-  if (pw !== pw2) { setStatus('enc-status', '⚠ Passwords do not match.', 'error'); return; }
-  if (pw.length < 1) { setStatus('enc-status', '⚠ Password cannot be empty.', 'error'); return; }
-  if (!encFile) return;
-
-  const btn = document.getElementById('enc-btn');
-  btn.disabled = true;
-  clearStatus('enc-status');
-  setStatus('enc-status', '⏳ Reading file…', 'info');
-  setProgress('enc-bar', 'enc-progress', 10);
-
-  try {
-    const arrayBuf = await encFile.arrayBuffer();
-    const fileBytes = new Uint8Array(arrayBuf);
-
-    setStatus('enc-status', '⏳ Deriving encryption key…', 'info');
-    setProgress('enc-bar', 'enc-progress', 30);
-
-    const salt = crypto.getRandomValues(new Uint8Array(32));
-    const iv   = crypto.getRandomValues(new Uint8Array(12));
-    const key  = await deriveKey(pw, salt);
-
-    setStatus('enc-status', '⏳ Encrypting…', 'info');
-    setProgress('enc-bar', 'enc-progress', 60);
-
-    const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, fileBytes);
-
-    setStatus('enc-status', '⏳ Encoding to Base85…', 'info');
-    setProgress('enc-bar', 'enc-progress', 80);
-
-    // Build vault payload:
-    // Header (JSON) + \n + base85(salt + iv + ciphertext)
-    const encBytes = new Uint8Array(encrypted);
-    const combined = new Uint8Array(32 + 12 + encBytes.length);
-    combined.set(salt, 0);
-    combined.set(iv, 32);
-    combined.set(encBytes, 44);
-
-    const b85 = b85encode(combined);
-
-    const header = JSON.stringify({
-      v: 1,
-      alg: 'AES-256-GCM',
-      kdf: 'PBKDF2-SHA256-310000',
-      enc: 'Base85',
-      filename: encFile.name,
-      mime: encFile.type,
-      size: fileBytes.length,
-      ts: Date.now()
-    });
-
-    const vaultContent = header + '\n' + b85;
-
-    setProgress('enc-bar', 'enc-progress', 95);
-
-    const blob = new Blob([vaultContent], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = encFile.name.replace(/\.[^.]+$/, '') + '.vault';
-    a.click();
-    URL.revokeObjectURL(url);
-
-    setProgress('enc-bar', 'enc-progress', 100);
-    setTimeout(() => setProgress('enc-bar', 'enc-progress', -1), 800);
-
-    setStatus('enc-status', '✅ Encrypted successfully! File downloaded.', 'success');
-
-    // Show stats
-    document.getElementById('stat-orig').textContent = fmtSize(fileBytes.length);
-    document.getElementById('stat-enc').textContent = fmtSize(blob.size);
-    document.getElementById('stat-type').textContent = encFile.type.split('/')[1]?.toUpperCase() || '?';
-    document.getElementById('enc-stats').style.display = 'grid';
-
-  } catch (err) {
-    setStatus('enc-status', '❌ Error: ' + err.message, 'error');
-    setProgress('enc-bar', 'enc-progress', -1);
-  }
-
-  btn.disabled = false;
-}
-
-// ─── Decrypt ──────────────────────────────────────────────
-async function decryptImage() {
-  if (!decFile) return;
-  const pw = document.getElementById('dec-password').value;
-  if (!pw) { setStatus('dec-status', '⚠ Please enter the password.', 'error'); return; }
-
-  const btn = document.getElementById('dec-btn');
-  btn.disabled = true;
-  clearStatus('dec-status');
-  document.getElementById('dec-preview-wrap').style.display = 'none';
-
-  setStatus('dec-status', '⏳ Reading vault file…', 'info');
-  setProgress('dec-bar', 'dec-progress', 10);
-
-  try {
-    const text = await decFile.text();
-    const newlineIdx = text.indexOf('\n');
-    if (newlineIdx === -1) throw new Error('Invalid vault file format.');
-
-    const headerStr = text.slice(0, newlineIdx);
-    const b85str = text.slice(newlineIdx + 1).trim();
-
-    let header;
-    try { header = JSON.parse(headerStr); } catch { throw new Error('Corrupted vault header.'); }
-    if (header.v !== 1) throw new Error('Unsupported vault version.');
-
-    setStatus('dec-status', '⏳ Decoding Base85…', 'info');
-    setProgress('dec-bar', 'dec-progress', 30);
-
-    const combined = b85decode(b85str);
-
-    if (combined.length < 44) throw new Error('Vault data is too short or corrupted.');
-
-    const salt = combined.slice(0, 32);
-    const iv   = combined.slice(32, 44);
-    const cipherBytes = combined.slice(44);
-
-    setStatus('dec-status', '⏳ Deriving key…', 'info');
-    setProgress('dec-bar', 'dec-progress', 55);
-
-    const key = await deriveKey(pw, salt);
-
-    setStatus('dec-status', '⏳ Decrypting…', 'info');
-    setProgress('dec-bar', 'dec-progress', 75);
-
-    let decrypted;
-    try {
-      decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipherBytes);
-    } catch {
-      throw new Error('Wrong password or file is corrupted.');
+    // Failed → show retry row
+    if(failed){
+      const retId='rp-'+e.id;
+      const row=document.createElement('div');row.className='action-row';
+      row.innerHTML=`<div class="input-wrap" style="flex:1;position:relative;"><input type="password" class="field-input" id="${retId}" placeholder="Try a different password…"><button class="toggle-pw" onclick="togglePw('${retId}',this)">👁</button></div>
+      <button class="btn btn-warn btn-sm" onclick="retryDec('${e.id}','${retId}')">↺ Retry</button>`;
+      d.appendChild(row);
     }
 
-    setProgress('dec-bar', 'dec-progress', 95);
+    // Success → download + preview
+    if(success){
+      const actRow=document.createElement('div');actRow.className='action-row';
+      actRow.innerHTML=`<button class="btn btn-success btn-sm" onclick="dlBulkItem('${e.id}')">⬇ ${e.result.filename}</button>
+      <button class="btn btn-secondary btn-sm" id="pvbtn-${e.id}" onclick="toggleBulkPrev('${e.id}')">👁 Preview</button>`;
+      d.appendChild(actRow);
+      const pbox=document.createElement('div');pbox.className='bulk-preview-box';pbox.id='bpv-'+e.id;
+      pbox.innerHTML=`<img src="${URL.createObjectURL(e.result.blob)}" alt="preview">`;
+      d.appendChild(pbox);
+    }
+    list.appendChild(d);
+  });
+}
+function rmDecBulk(id){decBulkList=decBulkList.filter(e=>e.id!==id);renderDecBulk();checkDecBulk();}
+function toggleBulkPrev(id){const b=document.getElementById('bpv-'+id),btn=document.getElementById('pvbtn-'+id);const v=b.classList.toggle('show');btn.textContent=v?'🙈 Hide':'👁 Preview';}
+function dlBulkItem(id){const e=decBulkList.find(x=>x.id===id);if(e&&e.result&&e.result!=='fail')dl(e.result.blob,e.result.filename);}
 
-    const mime = header.mime || 'image/png';
-    const origName = header.filename || 'image.png';
-
-    decryptedBlob = new Blob([decrypted], { type: mime });
-    decryptedFilename = origName;
-
-    // Set up preview (hidden by default)
-    decPreviewVisible = false;
-    document.getElementById('dec-preview-container').classList.remove('show');
-    document.querySelector('#dec-preview-wrap button.btn-secondary').textContent = '👁 Show Preview';
-    const objUrl = URL.createObjectURL(decryptedBlob);
-    document.getElementById('dec-preview-img').src = objUrl;
-
-    document.getElementById('dec-preview-wrap').style.display = 'block';
-
-    setTimeout(() => setProgress('dec-bar', 'dec-progress', -1), 800);
-    const restoredSize = decrypted.byteLength;
-    setStatus('dec-status', `✅ Decrypted successfully! Original file: ${origName} (${fmtSize(restoredSize)})`, 'success');
-
-  } catch (err) {
-    setStatus('dec-status', '❌ ' + err.message, 'error');
-    setProgress('dec-bar', 'dec-progress', -1);
-  }
-
-  btn.disabled = false;
-  checkDecReady();
+async function retryDec(entryId,inputId){
+  const e=decBulkList.find(x=>x.id===entryId);if(!e)return;
+  const pw=document.getElementById(inputId).value;if(!pw)return;
+  const st=document.getElementById('dbst-'+entryId),item=document.getElementById('dbi-'+entryId);
+  st.className='bulk-item-status working';st.textContent='⚙ Retrying…';
+  try{
+    const{bytes,filename,mime}=await decryptVault(e.file,pw);
+    e.result={blob:new Blob([bytes],{type:mime}),filename,mime};
+    renderDecBulk();updateDecSummary();
+  }catch{st.className='bulk-item-status fail';st.textContent='❌ Wrong password';item.classList.remove('status-ok');item.classList.add('status-fail');}
 }
 
-// ─── Download decrypted ────────────────────────────────────
-function downloadDecrypted() {
-  if (!decryptedBlob) return;
-  const url = URL.createObjectURL(decryptedBlob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = decryptedFilename;
-  a.click();
-  URL.revokeObjectURL(url);
+async function decBulkFn(){
+  const pw=document.getElementById('dec-bpw').value;if(!pw||!decBulkList.length)return;
+  const btn=document.getElementById('dec-bbtn');btn.disabled=true;
+  decBulkList.forEach(e=>e.result=null);renderDecBulk();
+  let ok=0,fail=0;
+  setSt('dec-bst',`⏳ Decrypting 0/${decBulkList.length}…`,'info');
+  for(const e of decBulkList){
+    const st=document.getElementById('dbst-'+e.id);
+    if(st){st.className='bulk-item-status working';st.textContent='⚙ Working…';}
+    setProg('dec-bbar','dec-bprog',Math.round(((ok+fail)/decBulkList.length)*100));
+    try{
+      const{bytes,filename,mime}=await decryptVault(e.file,pw);
+      e.result={blob:new Blob([bytes],{type:mime}),filename,mime};ok++;
+    }catch{e.result='fail';fail++;}
+    setSt('dec-bst',`⏳ Decrypting ${ok+fail}/${decBulkList.length}…`,'info');
+    await new Promise(r=>setTimeout(r,50));
+  }
+  setProg('dec-bbar','dec-bprog',100);setTimeout(()=>setProg('dec-bbar','dec-bprog',-1),800);
+  renderDecBulk();updateDecSummary();
+  setSt('dec-bst',
+    fail===0?`✅ All ${ok} files decrypted!`:
+    ok===0?`❌ All ${fail} failed — wrong password?`:
+    `⚠ ${ok} decrypted · ${fail} failed — fix individually below`,
+    fail===0?'success':ok===0?'error':'info');
+  btn.disabled=false;
+}
+document.getElementById('dec-bbtn').onclick=decBulkFn;
+
+function updateDecSummary(){
+  const ok=decBulkList.filter(e=>e.result&&e.result!=='fail').length;
+  const fail=decBulkList.filter(e=>e.result==='fail').length;
+  const div=document.getElementById('dec-bsummary');
+  if(!ok&&!fail){div.innerHTML='';return;}
+  div.innerHTML=`<div class="bulk-summary">
+    <span>Total: <strong>${decBulkList.length}</strong></span>
+    <span class="ok-count">✅ <strong>${ok}</strong> decrypted</span>
+    <span class="fail-count">❌ <strong>${fail}</strong> failed</span>
+    ${ok>0?`<button class="btn btn-success btn-sm" onclick="dlAll()" style="margin:0">⬇ Download All (${ok})</button>`:''}
+  </div>`;
+}
+function dlAll(){
+  decBulkList.filter(e=>e.result&&e.result!=='fail').forEach((e,i)=>setTimeout(()=>dl(e.result.blob,e.result.filename),i*300));
 }
 </script>
 </body>
